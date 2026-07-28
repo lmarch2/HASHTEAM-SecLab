@@ -4,6 +4,7 @@ import { nextTick } from 'vue'
 import { describe, expect, it } from 'vitest'
 import AboutModal from '../src/components/AboutModal.vue'
 import LevelCompleteDialog from '../src/components/LevelCompleteDialog.vue'
+import LevelRail from '../src/components/LevelRail.vue'
 import LoadingScreen from '../src/components/LoadingScreen.vue'
 import MissionPanel from '../src/components/MissionPanel.vue'
 import OnboardingDialog from '../src/components/OnboardingDialog.vue'
@@ -29,6 +30,33 @@ const level: LevelDef = {
 }
 
 describe('accessible components', () => {
+  it('关卡轨道区分当前、完成和锁定状态，并只允许进入已解锁关卡', async () => {
+    const wrapper = mount(LevelRail, {
+      props: {
+        levels: [
+          level,
+          { ...level, id: 2, name: '第二关' },
+          { ...level, id: 3, name: '第三关' },
+        ],
+        currentLevel: 1,
+        completedLevels: [],
+      },
+    })
+
+    const buttons = wrapper.findAll('.level-button')
+    expect(buttons).toHaveLength(3)
+    expect(buttons[0].attributes('aria-current')).toBe('step')
+    expect(buttons[1].attributes('disabled')).toBeDefined()
+
+    await buttons[0].trigger('click')
+    expect(wrapper.emitted('select')?.[0]).toEqual([1])
+
+    await wrapper.setProps({ completedLevels: [1] })
+    expect(buttons[1].attributes('disabled')).toBeUndefined()
+    await buttons[1].trigger('click')
+    expect(wrapper.emitted('select')?.[1]).toEqual([2])
+  })
+
   it('关于弹窗接管焦点、支持 Escape，并在卸载时恢复焦点', async () => {
     const trigger = document.createElement('button')
     document.body.appendChild(trigger)
@@ -69,6 +97,12 @@ describe('accessible components', () => {
     const wrapper = mount(TopBar, {
       props: { completedCount: 2, total: 10, mode: 'guided' },
     })
+    expect(wrapper.get('.brand-mark').text()).toBe('#')
+    expect(wrapper.get('.brand-lockup').text()).toContain('HASHTEAMSecurity Lab')
+    expect(wrapper.get('.mode-indicator').classes()).not.toContain('challenge')
+    await wrapper.setProps({ mode: 'challenge' })
+    expect(wrapper.get('.mode-indicator').classes()).toContain('challenge')
+
     const restart = wrapper.findAll('button').find((button) => button.text() === '重新开始')
     expect(restart).toBeDefined()
 
@@ -132,6 +166,32 @@ describe('accessible components', () => {
     expect(wrapper.get('.command-template').text()).toContain('kill <PID>')
     expect(wrapper.find('.command-run').exists()).toBe(false)
     expect(wrapper.get('.history-details').text()).toContain('已查看步骤（1）')
+  })
+
+  it('任务、提示与总结标签只暴露当前面板内容', async () => {
+    const wrapper = mount(MissionPanel, {
+      props: {
+        level,
+        completed: false,
+        hintsUsed: 0,
+        isLast: false,
+        mode: 'guided',
+        guideStep: 0,
+      },
+    })
+
+    expect(wrapper.get('.task-panel').attributes('style') ?? '').not.toContain('display: none')
+    expect(wrapper.get('.hints-panel').attributes('style')).toContain('display: none')
+
+    const hintTab = wrapper.findAll('.panel-tabs button').find((button) => button.text() === '提示')
+    expect(hintTab).toBeDefined()
+    await hintTab!.trigger('click')
+    await nextTick()
+
+    expect(wrapper.get('.tab-indicator').classes()).toContain('is-hints')
+    expect(wrapper.get('.task-panel').attributes('style')).toContain('display: none')
+    expect(wrapper.get('.hints-panel').attributes('style') ?? '').not.toContain('display: none')
+    expect(wrapper.get('.hints-panel').text()).toContain('显示一条提示')
   })
 
   it('挑战模式隐藏 guide，命令备忘是静态文本', async () => {

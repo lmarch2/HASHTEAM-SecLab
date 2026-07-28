@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { LabMode } from '../types/lab'
+import AppIcon from './AppIcon.vue'
 
 const props = defineProps<{
   mode: LabMode | null
@@ -111,11 +112,11 @@ onBeforeUnmount(() => {
             @click="selectMode('guided')"
           >
             <span class="recommended-badge">推荐零基础新生</span>
-            <strong>引导模式</strong>
+            <span class="mode-title"><AppIcon name="book-open" :size="18" /><strong>引导模式</strong></span>
             <span>每次只出现一个动作，完整命令可以点击运行。</span>
           </button>
           <button type="button" class="mode-card" @click="selectMode('challenge')">
-            <strong>挑战模式</strong>
+            <span class="mode-title"><AppIcon name="crosshair" :size="18" /><strong>挑战模式</strong></span>
             <span>先看目标自己探索，需要时再展开提示或切回引导。</span>
           </button>
         </div>
@@ -174,7 +175,8 @@ onBeforeUnmount(() => {
             :disabled="tutorialStep === 1 && !demoRun"
             @click="nextStep"
           >
-            下一步
+            <span>下一步</span>
+            <AppIcon name="chevron-right" :size="16" />
           </button>
           <button
             v-else
@@ -196,55 +198,62 @@ onBeforeUnmount(() => {
   position: fixed;
   inset: 0;
   z-index: 70;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  background: rgba(5, 9, 18, 0.82);
+  padding: calc(20px + var(--safe-top)) calc(20px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(20px + var(--safe-left));
+  background: rgba(6, 9, 10, 0.84);
+  backdrop-filter: blur(10px) saturate(115%);
   box-sizing: border-box;
 }
 
 .onboarding-card {
   width: min(680px, 100%);
-  max-height: min(680px, 92vh);
+  max-height: min(680px, 100%);
   overflow-y: auto;
   padding: 28px;
-  color: #c7d3e8;
-  background: #0f1830;
-  border: 1px solid #2b4268;
-  border-radius: 16px;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+  color: var(--text-secondary);
+  background: var(--surface-1);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: var(--shadow-dialog);
   box-sizing: border-box;
+  animation: onboarding-rise var(--duration-slow) var(--ease-out) both;
 }
 
 .eyebrow {
   display: block;
   margin-bottom: 8px;
-  color: #38bdf8;
+  color: var(--accent-coral);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 h2 {
   margin: 0;
-  color: #eef3fc;
-  font-size: 24px;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 720;
+  line-height: 1.35;
 }
 
 .intro-copy > p,
 .tutorial-body > p {
   margin: 12px 0 0;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.75;
 }
 
 .migration-notice {
   padding: 10px 12px;
-  color: #ffd580;
-  background: rgba(255, 213, 128, 0.08);
-  border: 1px solid rgba(255, 213, 128, 0.25);
+  color: var(--accent-amber);
+  background: var(--accent-amber-soft);
+  border: var(--hairline) solid var(--accent-amber-border);
   border-radius: 8px;
 }
 
@@ -262,26 +271,31 @@ h2 {
   align-items: flex-start;
   gap: 10px;
   padding: 20px;
-  color: #c7d3e8;
+  color: var(--text-secondary);
   text-align: left;
-  background: #111c33;
-  border: 1px solid #2a3a5c;
-  border-radius: 12px;
+  background: var(--surface-2);
+  border: var(--hairline) solid var(--border-subtle);
+  border-radius: 8px;
   cursor: pointer;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.02);
 }
 
 .mode-card:hover {
-  background: #16244a;
-  border-color: #38bdf8;
+  background: var(--surface-3);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-control);
+  transform: translateY(-2px);
 }
 
 .mode-card-recommended {
-  border-color: rgba(56, 189, 248, 0.65);
+  border-color: var(--accent-cyan-border);
+  box-shadow: inset 3px 0 var(--accent-cyan), inset 0 1px rgba(255, 255, 255, 0.02);
 }
 
 .mode-card strong {
-  color: #eef3fc;
-  font-size: 18px;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 19px;
 }
 
 .mode-card span:last-child {
@@ -289,8 +303,15 @@ h2 {
   line-height: 1.65;
 }
 
+.mode-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent-cyan);
+}
+
 .recommended-badge {
-  color: #7dd3fc;
+  color: var(--accent-cyan);
   font-size: 11px;
   font-weight: 700;
 }
@@ -305,15 +326,17 @@ h2 {
 .step-count {
   flex-shrink: 0;
   padding: 4px 10px;
-  color: #7dd3fc;
+  color: var(--accent-cyan);
   font-size: 12px;
-  background: rgba(56, 189, 248, 0.1);
-  border-radius: 999px;
+  background: var(--accent-cyan-soft);
+  border: var(--hairline) solid var(--accent-cyan-border);
+  border-radius: 6px;
 }
 
 .tutorial-body {
   min-height: 250px;
   padding: 24px 0;
+  animation: tutorial-content-in 260ms var(--ease-out) both;
 }
 
 .layout-demo {
@@ -321,8 +344,8 @@ h2 {
   grid-template-columns: minmax(0, 1fr) 190px;
   min-height: 150px;
   overflow: hidden;
-  border: 1px solid #2a3a5c;
-  border-radius: 10px;
+  border: var(--hairline) solid var(--border-subtle);
+  border-radius: 8px;
 }
 
 .layout-terminal,
@@ -336,16 +359,16 @@ h2 {
 }
 
 .layout-terminal {
-  background: #0b1220;
+  background: var(--surface-0);
 }
 
 .layout-mission {
-  background: #16213a;
-  border-left: 1px solid #2a3a5c;
+  background: var(--surface-2);
+  border-left: var(--hairline) solid var(--border-subtle);
 }
 
 .layout-demo span {
-  color: #7dd3fc;
+  color: var(--accent-cyan);
   font-size: 16px;
   font-weight: 700;
 }
@@ -354,22 +377,25 @@ h2 {
   width: 100%;
   margin-top: 22px;
   padding: 14px 16px;
-  color: #a8e6c0;
-  font-family: 'JetBrains Mono', Consolas, monospace;
+  color: var(--accent-green);
+  font-family: var(--font-mono);
   font-size: 14px;
   text-align: left;
-  background: #0b1220;
-  border: 1px solid #2b7553;
+  background: var(--surface-0);
+  border: var(--hairline) solid var(--accent-green-border);
   border-radius: 8px;
   cursor: pointer;
 }
 
 .demo-command:hover {
-  background: #10251f;
+  background: var(--accent-green-soft);
+  border-color: var(--accent-green);
+  box-shadow: var(--shadow-control);
+  transform: translateY(-1px);
 }
 
 .observation {
-  color: #93a5c6;
+  color: var(--text-muted);
 }
 
 .key-list {
@@ -393,11 +419,11 @@ kbd,
   min-width: 44px;
   justify-self: start;
   padding: 6px 9px;
-  color: #eef3fc;
+  color: var(--text-primary);
   font-family: inherit;
   font-size: 13px;
-  background: #111c33;
-  border: 1px solid #2a3a5c;
+  background: var(--surface-2);
+  border: var(--hairline) solid var(--border-subtle);
   border-radius: 6px;
 }
 
@@ -407,11 +433,12 @@ kbd,
   justify-content: flex-end;
   gap: 10px;
   padding-top: 18px;
-  border-top: 1px solid #1c2a44;
+  border-top: var(--hairline) solid var(--border-subtle);
 }
 
 .btn-skip,
 .btn-primary {
+  min-height: 44px;
   padding: 9px 16px;
   font-size: 14px;
   border-radius: 8px;
@@ -419,30 +446,72 @@ kbd,
 }
 
 .btn-skip {
-  color: #93a5c6;
+  color: var(--text-muted);
   background: transparent;
-  border: 1px solid transparent;
+  border: var(--hairline) solid transparent;
+}
+
+.btn-skip:hover {
+  color: var(--text-secondary);
+  background: var(--surface-2);
+  border-color: var(--border-subtle);
 }
 
 .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   min-width: 120px;
-  color: #06121f;
+  color: #08201f;
   font-weight: 700;
-  background: #38bdf8;
+  background: var(--accent-cyan);
   border: none;
+  box-shadow: 0 8px 22px rgba(101, 212, 206, 0.14), inset 0 1px rgba(255, 255, 255, 0.24);
 }
 
 .btn-primary:hover {
-  background: #5ccbf9;
+  background: var(--accent-cyan-hover);
+  box-shadow: 0 10px 28px rgba(101, 212, 206, 0.2), inset 0 1px rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
 }
 
 .btn-primary:disabled {
-  color: #66779a;
-  background: #22314f;
+  color: var(--text-disabled);
+  background: var(--surface-3);
   cursor: not-allowed;
+  box-shadow: none;
+}
+
+@keyframes onboarding-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tutorial-content-in {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 @media (max-width: 620px) {
+  .onboarding-mask {
+    padding: calc(12px + var(--safe-top)) calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  }
+
   .onboarding-card {
     padding: 20px;
   }
@@ -460,12 +529,71 @@ kbd,
   }
 
   .layout-mission {
-    border-top: 1px solid #2a3a5c;
+    border-top: 1px solid var(--border-subtle);
     border-left: none;
   }
 
   .key-list li {
     grid-template-columns: 110px 1fr;
+  }
+}
+
+@media (max-height: 600px) {
+  .onboarding-mask {
+    align-items: stretch;
+    padding: calc(8px + var(--safe-top)) calc(12px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  }
+
+  .onboarding-card {
+    max-height: 100%;
+    margin: auto;
+    padding: 16px 20px;
+  }
+
+  .eyebrow {
+    margin-bottom: 5px;
+  }
+
+  h2 {
+    font-size: 20px;
+  }
+
+  .intro-copy > p,
+  .tutorial-body > p {
+    margin-top: 8px;
+    line-height: 1.55;
+  }
+
+  .mode-grid {
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .mode-card {
+    min-height: 0;
+    padding: 14px 16px;
+  }
+
+  .tutorial-body {
+    min-height: 0;
+    padding: 14px 0;
+  }
+
+  .layout-demo {
+    min-height: 112px;
+  }
+
+  .demo-command {
+    margin-top: 12px;
+    padding-block: 10px;
+  }
+
+  .key-list {
+    gap: 7px;
+  }
+
+  .tutorial-footer {
+    padding-top: 10px;
   }
 }
 </style>

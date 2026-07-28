@@ -12,6 +12,20 @@ const containerRef = ref<HTMLElement | null>(null)
 let terminal: Terminal | null = null
 let fitAddon: FitAddon | null = null
 let resizeObserver: ResizeObserver | null = null
+let resizeFrame: number | null = null
+
+function scheduleFit(): void {
+  if (resizeFrame !== null) return
+  resizeFrame = window.requestAnimationFrame(() => {
+    resizeFrame = null
+    try {
+      fitAddon?.fit()
+      if (terminal !== null && terminal.rows > 0) terminal.refresh(0, terminal.rows - 1)
+    } catch {
+      // 容器隐藏或可视视口切换中时，下一次观察会重新测量。
+    }
+  })
+}
 
 function write(data: string): void {
   terminal?.write(data)
@@ -26,41 +40,43 @@ onMounted(() => {
   if (container === null) return
 
   terminal = new Terminal({
-    fontFamily: '"JetBrains Mono", "Fira Code", Consolas, "Noto Sans Mono CJK SC", monospace',
+    fontFamily: '"SFMono-Regular", "Cascadia Code", "JetBrains Mono", Consolas, "Noto Sans Mono CJK SC", monospace',
     fontSize: 14,
-    lineHeight: 1.25,
+    lineHeight: 1.32,
     cursorBlink: true,
     cursorStyle: 'block',
     scrollback: 5000,
     convertEol: false,
+    minimumContrastRatio: 4.5,
+    rescaleOverlappingGlyphs: true,
     theme: {
-      background: '#0b1220',
-      foreground: '#d6deeb',
-      cursor: '#7dd3fc',
-      cursorAccent: '#0b1220',
-      selectionBackground: '#1e3a5f',
-      black: '#0b1220',
-      blue: '#82aaff',
-      cyan: '#7dd3fc',
-      green: '#7fdba7',
-      magenta: '#c792ea',
-      red: '#ff7a93',
-      white: '#d6deeb',
-      yellow: '#ffd580',
-      brightBlack: '#5b7185',
-      brightBlue: '#82aaff',
-      brightCyan: '#89ddff',
-      brightGreen: '#a8e6c0',
-      brightMagenta: '#d0a9f5',
-      brightRed: '#ff9eb0',
-      brightWhite: '#ffffff',
-      brightYellow: '#ffe0a3',
+      background: '#0b0d0e',
+      foreground: '#d8d7d2',
+      cursor: '#6bd5d2',
+      cursorAccent: '#0b0d0e',
+      selectionBackground: '#23413f',
+      black: '#0b0d0e',
+      blue: '#78a9e3',
+      cyan: '#6bd5d2',
+      green: '#7fce96',
+      magenta: '#bc97d8',
+      red: '#e17982',
+      white: '#d8d7d2',
+      yellow: '#dfb968',
+      brightBlack: '#6f7573',
+      brightBlue: '#94bdf0',
+      brightCyan: '#83e1de',
+      brightGreen: '#9adeac',
+      brightMagenta: '#d1abe9',
+      brightRed: '#ee979e',
+      brightWhite: '#f3f1ec',
+      brightYellow: '#efca80',
     },
   })
   fitAddon = new FitAddon()
   terminal.loadAddon(fitAddon)
   terminal.open(container)
-  fitAddon.fit()
+  scheduleFit()
 
   // 串口是真实 tty：Ctrl+C 直接透传为 \x03；有选中文本时 Ctrl+C 复制
   terminal.attachCustomKeyEventHandler((event: KeyboardEvent) => {
@@ -86,17 +102,18 @@ onMounted(() => {
   terminal.focus()
   container.addEventListener('click', focus)
 
-  resizeObserver = new ResizeObserver(() => {
-    try {
-      fitAddon?.fit()
-    } catch {
-      // 容器隐藏时 fit 可能失败，忽略
-    }
-  })
+  resizeObserver = new ResizeObserver(scheduleFit)
   resizeObserver.observe(container)
+  window.addEventListener('resize', scheduleFit, { passive: true })
+  window.visualViewport?.addEventListener('resize', scheduleFit, { passive: true })
+  document.fonts?.ready.then(scheduleFit).catch(() => undefined)
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('resize', scheduleFit)
+  window.visualViewport?.removeEventListener('resize', scheduleFit)
+  if (resizeFrame !== null) window.cancelAnimationFrame(resizeFrame)
+  resizeFrame = null
   resizeObserver?.disconnect()
   resizeObserver = null
   terminal?.dispose()
@@ -115,12 +132,21 @@ defineExpose({ write, focus })
 .lab-terminal {
   width: 100%;
   height: 100%;
-  padding: 8px;
-  box-sizing: border-box;
-  background: #0b1220;
+  padding: 12px 14px;
+  background: #090d0f;
+  overflow: hidden;
+  border: var(--hairline) solid #273034;
+  border-radius: 8px;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.025), 0 14px 34px rgba(0, 0, 0, 0.2);
+  contain: layout paint;
+  touch-action: pan-y;
 }
 
 .lab-terminal :deep(.xterm) {
   height: 100%;
+}
+
+.lab-terminal :deep(.xterm-viewport) {
+  scrollbar-color: #3a474b transparent;
 }
 </style>
